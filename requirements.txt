@@ -11,3 +11,5 @@ ipywidgets
 plotly
 python-dotenv
 tqdm>=4.64.0
+psutil
+psycopg2-binary
