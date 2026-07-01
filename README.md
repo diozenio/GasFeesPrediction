@@ -38,8 +38,8 @@ flowchart LR
   csv_blocks --> demo
 ```
 
-1. **GET da API GoldRush**  
-   - **Preços atuais:** `goldrush_gas.py` expõe `get_gas_prices()` e `get_current_gas_snapshot()` (endpoint de gas prices).  
+1. **GET da API GoldRush**
+   - **Preços atuais:** `goldrush_gas.py` expõe `get_gas_prices()` e `get_current_gas_snapshot()` (endpoint de gas prices).
    - **Dados históricos:** o script `fetch_blocks_goldrush` chama o endpoint `block_v2` para um range de blocos e gera `data/gas_data_tcc.csv` com: `block_height`, `signed_at`, `gas_used`, `gas_limit`, `base_fee`, `tx_count`.
 
 2. **Preparação**  
@@ -55,17 +55,17 @@ flowchart LR
 
 ## Estrutura do projeto
 
-| Caminho | Descrição |
-|--------|-----------|
-| `src/api/goldrush_gas.py` | GET na GoldRush: gas prices em tempo real e snapshot atual. |
-| `src/data/fetch_blocks_goldrush.py` | GET blocos históricos (block_v2) e geração de `gas_data_tcc.csv`. |
-| `src/features/build_features.py` | Limpeza, escala e sequências temporais para a LSTM. |
-| `src/models/lstm_model.py` | Definição e treino da LSTM. |
-| `src/models/train_lstm.py` | Script de treino a partir do CSV. |
-| `notebooks/01_exploracao_dados.ipynb` | Exploração do dataset. |
-| `notebooks/02_treinamento_lstm.ipynb` | Visão do processo de treino. |
-| `notebooks/03_demonstracao_predicao.ipynb` | Comparação predição vs real. |
-| `notebooks/04_predicao_2025_mensal.ipynb` | Predição mensal para 2025; dados reais via API GoldRush. |
+| Caminho                                    | Descrição                                                         |
+| ------------------------------------------ | ----------------------------------------------------------------- |
+| `src/api/goldrush_gas.py`                  | GET na GoldRush: gas prices em tempo real e snapshot atual.       |
+| `src/data/fetch_blocks_goldrush.py`        | GET blocos históricos (block_v2) e geração de `gas_data_tcc.csv`. |
+| `src/features/build_features.py`           | Limpeza, escala e sequências temporais para a LSTM.               |
+| `src/models/lstm_model.py`                 | Definição e treino da LSTM.                                       |
+| `src/models/train_lstm.py`                 | Script de treino a partir do CSV.                                 |
+| `notebooks/01_exploracao_dados.ipynb`      | Exploração do dataset.                                            |
+| `notebooks/02_treinamento_lstm.ipynb`      | Visão do processo de treino.                                      |
+| `notebooks/03_demonstracao_predicao.ipynb` | Comparação predição vs real.                                      |
+| `notebooks/04_predicao_2025_mensal.ipynb`  | Predição mensal para 2025; dados reais via API GoldRush.          |
 
 ---
 
@@ -134,9 +134,9 @@ python -m src.data.fetch_blocks_goldrush --start-date 2024-01-01 --end-date 2024
 ```
 
 Saída padrão: `data/gas_data_tcc.csv`. Opções úteis:
- 
-- `--tx-count` para incluir número de transações por bloco (mais requisições)  
-- `-o caminho/arquivo.csv` para outro caminho  
+
+- `--tx-count` para incluir número de transações por bloco (mais requisições)
+- `-o caminho/arquivo.csv` para outro caminho
 
 Para treino com mais dados, use um range maior (ex.: mais dias ou milhares de blocos). O script faz pausas entre requisições para evitar rate limit.
 
@@ -150,8 +150,8 @@ python -m src.models.train_lstm --data-path data/gas_data_tcc.csv
 
 Serão gerados:
 
-- `models/lstm_gas_price.h5` — modelo treinado  
-- `models/scaler.pkl` — scaler e configuração de features/sequências  
+- `models/lstm_gas_price.h5` — modelo treinado
+- `models/scaler.pkl` — scaler e configuração de features/sequências
 
 Você pode passar `--model-dir` e `--scaler-path` para outros caminhos.
 
@@ -165,19 +165,79 @@ python -m ipykernel install --user --name gasfeesprediction
 
 Abra no Jupyter Lab/Notebook ou VS Code:
 
-- **01_exploracao_dados.ipynb** — análise do dataset GoldRush (`gas_data_tcc.csv`).  
-- **02_treinamento_lstm.ipynb** — narrativa do treino.  
-- **03_demonstracao_predicao.ipynb** — período escolhido, gráficos de predição vs real.  
+- **01_exploracao_dados.ipynb** — análise do dataset GoldRush (`gas_data_tcc.csv`).
+- **02_treinamento_lstm.ipynb** — narrativa do treino.
+- **03_demonstracao_predicao.ipynb** — período escolhido, gráficos de predição vs real.
 
 Nos notebooks, use o caminho do CSV (ex.: `data/gas_data_tcc.csv`) onde for pedido o dataset.
 
 ---
 
+### 6. Benchmark comparativo e dashboard Metabase
+
+O projeto tambem inclui um benchmark para comparar 12 tarefas LSTM. Por padrao,
+cada tarefa roda 10 repeticoes, totalizando 120 treinos, e os resultados finais
+sao calculados pela media das repeticoes:
+
+- Neuronios: `32`, `64`, `128`, `256`.
+- Volume de treino: `25%`, `50%` e `100%` da fatia original de treino de `70%`.
+- Validacao e teste permanecem fixos em `15%` e `15%`.
+- Acuracia do dashboard = `R2 * 100` no conjunto de teste, em escala original.
+
+Suba Postgres e Metabase:
+
+```bash
+docker compose up -d postgres metabase
+```
+
+Por padrao, o Postgres do projeto fica exposto no host em `127.0.0.1:55433`
+para evitar conflito com instalacoes locais em `5432`.
+
+Rode um smoke test rapido:
+
+```bash
+python -m src.experiments.run_lstm_benchmark --epochs 1 --units 32 --train-fractions 0.25 --repeats 2
+```
+
+Rode o benchmark completo:
+
+```bash
+python -m src.experiments.run_lstm_benchmark
+```
+
+Crie ou recrie automaticamente o dashboard no Metabase:
+
+```bash
+python scripts/setup_metabase.py
+```
+
+Depois acesse `http://localhost:3300`.
+
+Credenciais padrao do setup local:
+
+```text
+admin@gas.local / GasBenchmark!2026Local
+```
+
+Os artefatos de cada execucao sao salvos em `models/benchmarks/<batch_id>/`.
+Para cada repeticao, o benchmark cria `model.h5`, `scaler.pkl`, `metrics.csv` e
+`history.csv` em `units_<neurons>_train_<pct>/repeat_<nn>/`.
+
+Os CSVs consolidados ficam na raiz do batch e podem ser importados no
+Google/Looker Studio:
+
+- `runs.csv` — uma linha por repeticao.
+- `summary.csv` — uma linha por tarefa com medias e desvios padrao.
+- `epoch_history.csv` — historico por epoca de cada repeticao.
+- `summary_epoch_history.csv` — historico medio por tarefa/epoca.
+
+---
+
 ## Transparência e TCC
 
-- Módulos separados por responsabilidade (`api`, `data`, `features`, `models`, `notebooks`).  
-- Docstrings nas funções principais (objetivo, parâmetros, retorno).  
-- Notebooks narrativos: origem dos dados (GoldRush), transformações, treino e comparação predição/real.  
+- Módulos separados por responsabilidade (`api`, `data`, `features`, `models`, `notebooks`).
+- Docstrings nas funções principais (objetivo, parâmetros, retorno).
+- Notebooks narrativos: origem dos dados (GoldRush), transformações, treino e comparação predição/real.
 
 ---
 
