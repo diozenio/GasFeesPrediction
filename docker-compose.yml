@@ -1,7 +1,44 @@
 version: "3.9"
 
 services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: gas_benchmark
+      POSTGRES_PASSWORD: gas_benchmark
+      POSTGRES_DB: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "${POSTGRES_HOST_PORT:-55433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gas_benchmark -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  metabase:
+    image: metabase/metabase:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase_app
+      MB_DB_PORT: 5432
+      MB_DB_USER: gas_benchmark
+      MB_DB_PASS: gas_benchmark
+      MB_DB_HOST: postgres
+    ports:
+      - "${METABASE_HOST_PORT:-3300}:3000"
+    restart: unless-stopped
+
   gas-collector:
+    profiles:
+      - collector
     build: .
     env_file:
       - .env
@@ -12,4 +49,7 @@ services:
     volumes:
       - ./data:/data
     restart: unless-stopped
+
+volumes:
+  postgres-data:
 
