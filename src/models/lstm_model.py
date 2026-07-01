@@ -66,6 +66,7 @@ def train_lstm(
     *,
     batch_size: int = 32,
     epochs: int = 1000,
+    verbose: int = 1,
 ) -> keras.callbacks.History:
     """
     Treina o modelo LSTM com early stopping e redução de LR em plateau de val_loss.
@@ -91,7 +92,7 @@ def train_lstm(
         batch_size=batch_size,
         epochs=epochs,
         callbacks=[early_stopping, reduce_lr],
-        verbose=1,
+        verbose=verbose,
     )
     return history
 
