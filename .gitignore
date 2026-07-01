@@ -27,3 +27,6 @@ env/
 .idea/
 *.code-workspace
 
+# Benchmark run artifacts (metrics live in Postgres for Metabase)
+models/benchmarks/
+
